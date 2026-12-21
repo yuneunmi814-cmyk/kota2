@@ -5,9 +5,30 @@
 
 export class QuotaError extends Error {}
 
+// 공공데이터포털은 해외(GitHub Actions) 접속이 가끔 끊긴다 — 2026-12-14 'other side closed',
+// 12-21 'Connect Timeout'. 연결 단계 오류와 5xx만 잠깐 쉬고 다시 부른다. 쿼터 오류는 재시도하지 않는다.
+const RETRY_WAITS_MS = [3_000, 10_000, 30_000]
+
+async function fetchText(url: string, headers?: Record<string, string>): Promise<{ res: Response; text: string }> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) })
+      if (res.status >= 500 && attempt < RETRY_WAITS_MS.length) {
+        await sleep(RETRY_WAITS_MS[attempt] ?? 0)
+        continue
+      }
+      return { res, text: await res.text() }
+    } catch (e) {
+      if (attempt >= RETRY_WAITS_MS.length) throw e
+      const host = (() => { try { return new URL(url).host } catch { return '?' } })()
+      console.warn(`   ↻ ${host} 연결 실패, ${(RETRY_WAITS_MS[attempt] ?? 0) / 1000}초 후 재시도 (${attempt + 1}/${RETRY_WAITS_MS.length}): ${(e as Error).message}`)
+      await sleep(RETRY_WAITS_MS[attempt] ?? 0)
+    }
+  }
+}
+
 export async function getJson<T>(url: string, opts: { headers?: Record<string, string> } = {}): Promise<T> {
-  const res = await fetch(url, { headers: opts.headers, signal: AbortSignal.timeout(20_000) })
-  const text = await res.text()
+  const { res, text } = await fetchText(url, opts.headers)
   if (text.trimStart().startsWith('<')) {
     // XML 오류 봉투 — 서비스키 오류·쿼터 소진
     const code = text.match(/<returnReasonCode>(\d+)<\/returnReasonCode>/)?.[1]

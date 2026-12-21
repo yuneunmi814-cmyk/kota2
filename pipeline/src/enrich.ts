@@ -81,10 +81,15 @@ for (const f of items) {
 }
 if (fromArchive) console.log(`▶ kfes 아카이브에서 지난 회차 포스터 ${fromArchive}건`)
 
-// 살아 있는지 — 경복궁은 반드시 나온다
-if ((await search('경복궁', 12)).length === 0) {
-  console.error('✖ TourAPI 쿼터 소진 또는 키 오류 — 보강 건너뜀(캐시만 적용)')
-} else {
+// 살아 있는지 — 경복궁은 반드시 나온다. 네트워크가 끝내 안 되면 보강만 건너뛰고 캐시는 적용한다.
+let alive = false
+try {
+  alive = (await search('경복궁', 12)).length > 0
+  if (!alive) console.error('✖ TourAPI 쿼터 소진 또는 키 오류 — 보강 건너뜀(캐시만 적용)')
+} catch (e) {
+  console.error(`✖ TourAPI 연결 실패 — 보강 건너뜀(캐시만 적용): ${(e as Error).message}`)
+}
+if (alive) {
   let calls = 0
   let geo = 0
   let img = 0

@@ -62,10 +62,20 @@ async function prepareStableIds(festivals: Festival[]): Promise<Map<string, stri
   const knownBySource = new Map<string, string>()
 
   for (const part of chunks(allSourceIds)) {
-    const { data, error } = await db
+    // 2026-12-07: Supabase가 HTML 오류 페이지를 돌려줘 주간 갱신 전체가 멈췄다 — 일시 오류는 다시 묻는다
+    let { data, error } = await db
       .from('festival_sources')
       .select('external_id,festival_uid')
       .in('external_id', part)
+    for (const wait of [5_000, 20_000]) {
+      if (!error || error.code === '42P01' || error.code === 'PGRST205') break
+      console.warn(`   ↻ 영속 ID 조회 재시도 (${wait / 1000}초 후): ${error.message.slice(0, 80)}`)
+      await new Promise((r) => setTimeout(r, wait))
+      ;({ data, error } = await db
+        .from('festival_sources')
+        .select('external_id,festival_uid')
+        .in('external_id', part))
+    }
 
     if (error) {
       if (error.code === '42P01' || error.code === 'PGRST205') {
