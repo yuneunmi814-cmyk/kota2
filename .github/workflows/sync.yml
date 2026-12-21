@@ -32,23 +32,33 @@ jobs:
           TOURAPI_SERVICE_KEY: ${{ secrets.TOURAPI_SERVICE_KEY }}
       - run: npm run merge
       - run: npm run enrich
+        # 보강 단계 — 실패해도 이미 모은 데이터는 DB에 반영한다(2026-12 3주 연속 전체 실패)
+        continue-on-error: true
         env:
           TOURAPI_SERVICE_KEY: ${{ secrets.TOURAPI_SERVICE_KEY }}
       - run: npm run gallery
+        # 보강 단계 — 실패해도 이미 모은 데이터는 DB에 반영한다(2026-12 3주 연속 전체 실패)
+        continue-on-error: true
         env:
           TOURAPI_SERVICE_KEY: ${{ secrets.TOURAPI_SERVICE_KEY }}
           GALLERY_MAX_CALLS: '40'
       # Only edition-specific reviewed images with documented rights are applied.
       - run: npm run scrape
+        # 보강 단계 — 실패해도 이미 모은 데이터는 DB에 반영한다(2026-12 3주 연속 전체 실패)
+        continue-on-error: true
         env:
           SCRAPE_MAX_ITEMS: '20'
       - run: npm run audit:quality
       # 관광빅데이터(통신사 방문자수)로 축제별 유입 배율 — 날짜별 스냅샷은 커밋된 캐시를 쓰고 새 날만 받는다
       - run: npm run popularity
+        # 보강 단계 — 실패해도 이미 모은 데이터는 DB에 반영한다(2026-12 3주 연속 전체 실패)
+        continue-on-error: true
         env:
           TOURAPI_SERVICE_KEY: ${{ secrets.TOURAPI_SERVICE_KEY }}
       # ANTHROPIC_API_KEY 시크릿이 없으면 LLM 번역은 건너뛰고 엔진 번역만 적용된다
       - run: npm run translate
+        # 보강 단계 — 실패해도 이미 모은 데이터는 DB에 반영한다(2026-12 3주 연속 전체 실패)
+        continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       - run: npm run export
